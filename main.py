@@ -1,38 +1,59 @@
 #!/usr/bin/env python3
-"""Write a one-line bathroom-mirror note to /output/entry.txt.
+"""Mirror Note re-entry: a one-line note for the bathroom mirror.
 
-The note is intentionally short enough to read at a glance while
-brushing your teeth: a greeting, a small joke about bed-head, and a
-quiet reminder that showing up counts. Standard library only; the
-script is deterministic and writes exactly one line.
+New mechanism (replacing the earlier hair angle): two concrete domestic
+details the reader can verify in the mirror right now -- toothpaste on
+the chin and coffee already on -- resolve into a compliment that frames
+the relationship itself as the writer's favorite decision. The teasing
+observation earns the sincere ending, so the note reads as lived-in
+affection rather than a generic morning greeting.
+
+Writes NOTE plus a trailing newline to /output/entry.txt.
+Standard library only; fully deterministic.
 """
 
 import os
 
-OUTPUT_DIR = "/output"
-OUTPUT_PATH = os.path.join(OUTPUT_DIR, "entry.txt")
-
 NOTE = (
-    "Morning. Before you judge the hair: it slept worse than you did, "
-    "and it still showed up for you."
+    "Morning, love. Toothpaste's on your chin, coffee's on, "
+    "and yes \u2014 you still look like my favorite decision."
 )
+EXPECTED_LENGTH = 106
+DEFAULT_OUTPUT_PATH = "/output/entry.txt"
 
 
-def write_note(path: str = OUTPUT_PATH) -> None:
-    """Write NOTE plus a single trailing newline to ``path``.
+def validate(note):
+    """Check the entry gate: one line, 1-140 chars, exact length, final period."""
+    if not isinstance(note, str):
+        raise TypeError("note must be a string")
+    if "\n" in note or "\r" in note:
+        raise ValueError("note must be a single line")
+    if not 1 <= len(note) <= 140:
+        raise ValueError("note must be 1-140 characters")
+    if len(note) != EXPECTED_LENGTH:
+        raise ValueError(f"note must be exactly {EXPECTED_LENGTH} characters")
+    if not note.endswith("."):
+        raise ValueError("note must end with a period")
+    if note != note.strip():
+        raise ValueError("note must not have leading or trailing whitespace")
+    # The gate reads entry.txt as UTF-8; fail here rather than at write time
+    # if the note ever contains a character that cannot be encoded.
+    note.encode("utf-8")
+    return note
 
-    Guard the one-line contract before touching disk: the note must
-    stay a single 96-character line so the mirror note never wraps
-    into a paragraph.
-    """
-    assert "\n" not in NOTE, "note must be a single line"
-    assert len(NOTE) == 96, f"note must be 96 chars, got {len(NOTE)}"
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+
+def write_note(path=DEFAULT_OUTPUT_PATH):
+    """Validate NOTE and write it with a trailing newline to ``path``."""
+    validate(NOTE)
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(NOTE + "\n")
+    return path
 
 
-def main() -> None:
+def main():
     write_note()
 
 
